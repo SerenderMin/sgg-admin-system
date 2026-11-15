@@ -1,0 +1,7 @@
+# .stylelintignore
+dist/
+build/
+node_modules/
+public/
+.vite/
+coverage/

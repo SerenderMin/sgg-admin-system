@@ -1,0 +1,7 @@
+// src/styles/index.scss
+
+// 1. 先加载 reset（进入最低优先级的 @layer reset）
+@use "./reset";
+
+// 2. 然后是你的全局变量（通过 additionalData 已经自动注入了，这里不需要重复写）
+// 3. 你的全局样式...

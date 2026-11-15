@@ -1,0 +1,13 @@
+// src/styles/variables.scss
+
+// 颜色变量
+$primary-color: #9d60ff;
+$bg-color-main: #f9f6ff;
+$text-color: #333;
+
+// 混合器
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
