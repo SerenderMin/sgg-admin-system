@@ -1,0 +1,5 @@
+# 统一行尾处理：仓库内统一使用 LF
+* text=auto
+
+# husky 钩子脚本必须保持 LF，否则 Windows 上 CRLF 会导致钩子执行失败
+.husky/** text eol=lf
