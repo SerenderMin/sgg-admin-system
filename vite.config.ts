@@ -7,7 +7,7 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import Icons from 'unplugin-icons/vite'
 import { FileSystemIconLoader } from 'unplugin-icons/loaders'
 import IconResolver from 'unplugin-icons/resolver'
-import { viteMockPro } from 'vite-plugin-mock-pro'
+// import { viteMockServe } from 'vite-plugin-mock'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -36,10 +36,10 @@ export default defineConfig(({ mode }) => {
             svg.replace(/^<svg /, '<svg fill="currentColor" '),
           ),
         },
-      }),
-      viteMockPro({
-        mockDir: 'mock', // 指定存放 mock 文件的目录（默认就是根目录 mock/）
       })
+      // viteMockServe({
+      //   mockPath: 'mock', // 指定存放 mock 文件的目录（默认就是根目录 mock/）
+      // })
     ],
     resolve: {
       alias: {
@@ -47,7 +47,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: Number(env.VITE_PORT) || 3000
+      port: Number(env.VITE_PORT) || 3000,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:10086',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/api/, '')
+        }
+      }
     },
     css: {
       preprocessorOptions: {
