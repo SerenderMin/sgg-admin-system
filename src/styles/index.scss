@@ -3,5 +3,11 @@
 // 1. 先加载 reset（进入最低优先级的 @layer reset）
 @use "./reset";
 
-// 2. 然后是你的全局变量（通过 additionalData 已经自动注入了，这里不需要重复写）
-// 3. 你的全局样式...
+
+// 2. 引入 nprogress 官方基础样式
+@import 'nprogress/nprogress.css';
+
+// 3. 引入自定义的 nprogress 覆盖样式
+@import './nprogress';
+
+// 4. 你的全局样式...

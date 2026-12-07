@@ -4,6 +4,20 @@
 $primary-color: #9d60ff;
 $bg-color-main: #f9f6ff;
 $text-color: #333;
+$layout-side: 2.6667vw;
+$aside-bar-width: 18vw;
+$table-bar-height: 8vh;
+$logo-font-size: 1.5vw;
+$min-sider-bar-width: 64px;
+
+// 覆盖ELement-Plus的颜色：
+$brand-text: #7c616c;
+$brand-border: #7c616c;
+$brand-soft: #ddcad9;
+$brand-hover: #f7ebfd;
+$brand-active: #f6f2ff;
+$brand-disabled-bg: #e9ecef;
+$brand-disabled-text: #adb5bd;
 
 // 混合器
 @mixin flex-center {

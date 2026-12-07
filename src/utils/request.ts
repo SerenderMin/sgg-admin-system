@@ -1,36 +1,42 @@
-// axios 封装示例（模板默认实现）
-// 已内置：统一响应结构、请求去重、Bearer Token 注入、401 无感刷新、错误提示
-// 注意：/auth/refresh、/login、access_token 等为示例约定，接入真实后端时按需调整
+// src/utils/request.ts  ← 整个文件替换
+// 职责边界：传输 + 协议。不 import router / pinia，不认识任何页面
 import axios, {
   type AxiosInstance,
   type AxiosRequestConfig,
-  type InternalAxiosRequestConfig,
   type AxiosResponse,
   type AxiosError,
+  type InternalAxiosRequestConfig,
 } from 'axios'
 import { ElMessage } from 'element-plus'
+import { getToken, removeToken } from '@/utils/token'
 
-// 1. 后端统一响应结构
+/** 后端统一响应：200 成功 / 201 参数错误 / 205 服务繁忙 / 206 token 无效 / 207 未登录 */
 export interface ApiResponse<T = unknown> {
   code: number
   message: string
   data: T
+  ok?: boolean
 }
 
-// 2. 扩展 Axios 配置
+/** 业务异常：把后端 code 带出来，调用方可按 code 分流 */
+export class ApiError extends Error {
+  readonly code: number
+  constructor(code: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+  }
+}
+
 export interface CustomRequestConfig extends AxiosRequestConfig {
-  showLoading?: boolean
   allowRepeat?: boolean
   silent?: boolean
 }
 
-// 3. 扩展模块，让拦截器识别自定义配置（保留原有声明）
 declare module 'axios' {
   export interface InternalAxiosRequestConfig {
-    showLoading?: boolean
     allowRepeat?: boolean
     silent?: boolean
-    _retry?: boolean
     'X-Request-Key'?: string
   }
 }
@@ -38,149 +44,71 @@ declare module 'axios' {
 const http: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_APP_BASE_API,
   timeout: 15000,
-  withCredentials: true,
 })
 
-// ==================== 请求拦截器 ====================
+/* ---------- 鉴权失效：只通知，不决定去哪（依赖倒置） ---------- */
+type AuthExpiredHandler = (error: ApiError) => void
+let authExpiredHandler: AuthExpiredHandler | null = null
+export const setAuthExpiredHandler = (fn: AuthExpiredHandler) => {
+  authExpiredHandler = fn
+}
+
+/* ---------- 请求去重：同 key 只保留最后一次 ---------- */
 const pendingMap = new Map<string, AbortController>()
 
-http.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('access_token')
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
+http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = getToken()
+  if (token) config.headers.Token = token   // 后端读 Token 头，不带 Bearer
 
-    if (!config.allowRepeat) {
-      const key = `${config.method}:${config.url}:${JSON.stringify(config.params ?? {})}`
-      if (pendingMap.has(key)) {
-        const controller = new AbortController()
-        config.signal = controller.signal
-        controller.abort()
-        return Promise.reject(new axios.Cancel('重复请求已取消'))
-      }
-      const controller = new AbortController()
-      config.signal = controller.signal
-      pendingMap.set(key, controller)
-      config.headers['X-Request-Key'] = key
-    }
+  if (!config.allowRepeat) {
+    const key = `${config.method}:${config.url}:${JSON.stringify(config.params ?? {})}`
+    pendingMap.get(key)?.abort()            // 旧请求作废，新请求放行（见下方说明）
+    const controller = new AbortController()
+    config.signal = controller.signal
+    config.headers['X-Request-Key'] = key
+    pendingMap.set(key, controller)
+  }
+  return config
+})
 
-    return config
-  },
-  (error) => Promise.reject(error),
-)
-
-// ==================== 响应拦截器 ====================
-// 注意：回调函数返回完整的 response，不在此处解包
-// 1. 定义刷新 Token 的方法（假设已有，没有请补上）
-export async function refreshToken(): Promise<string> {
-  const refreshTokenStr = localStorage.getItem('refresh_token')
-  if (!refreshTokenStr) throw new Error('No refresh token')
-
-  const { data } = await axios.post<{ accessToken: string }>(
-    `${import.meta.env.VITE_APP_BASE_API}/auth/refresh`,
-    { refreshToken: refreshTokenStr }
-  )
-  localStorage.setItem('access_token', data.accessToken)
-  return data.accessToken
-}
-
-// 2. 并发刷新控制变量
-let isRefreshing = false
-let failedQueue: Array<{
-  resolve: (token: string) => void
-  reject: (err: unknown) => void
-}> = []
-
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error)
-    } else {
-      prom.resolve(token!)
-    }
-  })
-  failedQueue = []
-}
-
-// 3. 响应拦截器实现
 http.interceptors.response.use(
-  (response: AxiosResponse<ApiResponse>): AxiosResponse<ApiResponse> => {
-    // 清理请求去重 Map
-    const key = response.config.headers?.['X-Request-Key'] as string
+  (response: AxiosResponse<ApiResponse>) => {
+    const key = response.config.headers['X-Request-Key'] as string | undefined
     if (key) pendingMap.delete(key)
 
     const res = response.data
+    if (res?.code === 200) return response
 
-    // 根据后端约定的 code 判断业务成功与否
-    if (res.code !== 0 && res.code !== 200) {
-      // 业务错误处理
-      if (!response.config.silent) {
-        ElMessage.error(res.message || '请求失败')
-      }
-      // ⚠️ 核心修复：使用 throw 抛出异常，而不是 return Promise.reject()
-      throw new Error(res.message || 'Error')
-    }
+    const error = new ApiError(res?.code ?? -1, res?.message || '请求失败')
 
-    // 成功时返回完整的 response，类型完美契合
-    return response
-  },
-
-  async (error: AxiosError<ApiResponse>) => {
-    // 清理请求去重 Map
-    const key = error.config?.headers?.['X-Request-Key'] as string
-    if (key) pendingMap.delete(key)
-
-    const { response, config } = error
-
-    // 1. 请求被取消（重复请求或手动取消），静默处理
-    if (axios.isCancel(error)) {
+    // 206/207：凭证问题。清本地 token + 通知上层，这里不弹业务提示，避免和守卫重复
+    if (error.code === 206 || error.code === 207) {
+      removeToken()
+      authExpiredHandler?.(error)
       return Promise.reject(error)
     }
 
-    // 2. 401 未授权：触发 Token 无感刷新（带并发队列锁）
-    if (response?.status === 401 && config && !config._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        })
-          .then((token) => {
-            if (config.headers) config.headers.Authorization = `Bearer ${token}`
-            return http(config)
-          })
-          .catch((err) => Promise.reject(err))
-      }
-
-      config._retry = true
-      isRefreshing = true
-
-      try {
-        const newToken = await refreshToken()
-        processQueue(null, newToken)
-
-        if (config.headers) config.headers.Authorization = `Bearer ${newToken}`
-        return http(config)
-      } catch (refreshError) {
-        processQueue(refreshError, null)
-
-        ElMessage.error('登录已过期，请重新登录')
-        window.location.href = '/login'
-        return Promise.reject(refreshError)
-      } finally {
-        isRefreshing = false
-      }
-    }
-
-    // 3. 其他 HTTP 错误（403, 404, 500 等）
-    if (!config?.silent) {
-      const message =
-        response?.data?.message ||
-        (response?.status === 500 ? '服务器内部错误' : '网络异常，请稍后重试')
-      ElMessage.error(message)
-    }
-
+    if (!response.config.silent) ElMessage.error(error.message)
     return Promise.reject(error)
-  }
+  },
+  (error: AxiosError<ApiResponse>) => {
+    const key = error.config?.headers?.['X-Request-Key'] as string | undefined
+    if (key) pendingMap.delete(key)
+
+    if (axios.isCancel(error)) return Promise.reject(error)  // 主动取消：静默
+
+    const { response, config } = error
+    const fallback =
+      error.code === 'ECONNABORTED'
+        ? '请求超时，请稍后重试'
+        : response?.status === 500
+          ? '服务器内部错误'
+          : '网络异常，请确认后端服务已启动'
+
+    const apiError = new ApiError(response?.data?.code ?? -1, response?.data?.message || fallback)
+    if (!config?.silent) ElMessage.error(apiError.message)
+    return Promise.reject(apiError)
+  },
 )
 
 export default http

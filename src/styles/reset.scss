@@ -38,7 +38,7 @@
     text-size-adjust: 100%;
 
     // 滚动条出现时不再导致页面横向跳动
-    scrollbar-gutter: stable;
+    // scrollbar-gutter: stable;
   }
 
   :where(body) {
