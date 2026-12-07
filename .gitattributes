@@ -3,3 +3,9 @@
 
 # husky 钩子脚本必须保持 LF，否则 Windows 上 CRLF 会导致钩子执行失败
 .husky/** text eol=lf
+
+# 二进制文件，禁止文本合并/换行转换
+*.mp4 binary
+*.jpg binary
+*.png binary
+*.ico binary

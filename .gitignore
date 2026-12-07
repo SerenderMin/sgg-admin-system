@@ -1,4 +1,12 @@
-# Logs
+# ================= 依赖与构建产物 =================
+node_modules
+dist
+dist-ssr
+coverage
+stats.html
+*.tsbuildinfo
+
+# ================= 日志 =================
 logs
 *.log
 npm-debug.log*
@@ -7,22 +15,25 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# ================= 环境变量（只忽略本地私密文件） =================
+# 注意：.env.development / .env.test / .env.production 是模板的一部分，必须提交
+# 因此绝对不能写 .env* 这种「一刀切」规则
 *.local
+.env.local
+.env.*.local
 
-# Editor directories and files
+# ================= 编辑器与系统文件 =================
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 
-# Auto-generated type declarations (unplugin-auto-import / unplugin-vue-components)
+# ================= 自动生成的类型声明 =================
 src/auto-imports.d.ts
 src/components.d.ts

@@ -128,3 +128,13 @@ refactor: 重构
 ## 📄 License
 
 [MIT](./LICENSE)
+
+## 🚧 开发进度
+
+- [×] 工程化基座（环境变量 / Vite / TS / ESLint / Stylelint / Mock）
+- [×] 路由与权限骨架
+- [ ] 布局与基础组件
+- [ ] 登录页与数据大屏
+- [ ] API 层
+- [ ] 商品模块
+- [ ] 权限管理模块
