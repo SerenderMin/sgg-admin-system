@@ -1,0 +1,54 @@
+html
+  .el-button:not(
+    :where(
+      .el-button--success,
+      .el-button--warning,
+      .el-button--danger,
+      .el-button--info,
+      .is-text,
+      .is-link
+    )
+  ) {
+  --el-button-bg-color: #{$brand-soft};
+  --el-button-text-color: #{$brand-text};
+  --el-button-border-color: #{$brand-border};
+  --el-button-hover-bg-color: #{$brand-hover};
+  --el-button-hover-text-color: #{$brand-text};
+  --el-button-hover-border-color: #{$brand-border};
+  --el-button-active-bg-color: #{$brand-active};
+  --el-button-active-text-color: #{$brand-text};
+  --el-button-active-border-color: #{$brand-active};
+  --el-button-outline-color: #{$brand-soft};
+}
+
+html .el-button.is-disabled {
+  --el-button-disabled-bg-color: #{$brand-disabled-bg};
+  --el-button-disabled-text-color: #{$brand-disabled-text};
+  --el-button-disabled-border-color: #{$brand-disabled-bg};
+}
+
+html .el-table {
+  --el-table-border-color: #{$brand-border};
+  --el-table-header-text-color: #{$brand-text};
+  --el-table-text-color: #{$brand-text};
+  --el-table-row-hover-bg-color: #{$brand-soft};
+}
+
+html .el-card {
+  --el-card-border-color: #{$brand-border};
+}
+
+html .el-pagination {
+  --el-color-primary: #{$brand-border};
+  --el-pagination-hover-color: #{$brand-border}
+}
+
+html .el-tag {
+color: #{$brand-border};
+
+&.el-tag--primary {
+    --el-tag-bg-color: #{brand-active};
+    --el-tag-border-color: #{$brand-border};
+    --el-tag-hover-color: #{brand-hover};
+}
+}
