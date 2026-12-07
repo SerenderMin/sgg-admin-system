@@ -1,0 +1,20 @@
+// src/styles/nprogress.scss
+
+#nprogress {
+  .bar {
+    background: #EAFDF8 !important; // 优先用 Element Plus 的 CSS 变量，降级用默认蓝
+    height: 3px !important; // 加粗一点点更好看
+    z-index: 9999 !important;
+  }
+
+  .peg {
+    box-shadow: 0 0 10px #DDCAD9,
+                0 0 5px #DDCAD9 !important;
+  }
+
+  // 如果你在 permission.ts 里关掉了 spinner，这段可以不写
+  .spinner-icon {
+    border-top-color: #DDCAD9 !important;
+    border-left-color: #DDCAD9 !important;
+  }
+}
